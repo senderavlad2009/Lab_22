@@ -7,6 +7,9 @@
 #define WIDTH 40
 #define HEIGHT 20
 
+//максимальный размер массива для дз
+#define n_max 1000
+
 
 typedef double (*ptr_func) (double); // объявление типа указателя на функцию
 double Y(double x);
@@ -15,14 +18,15 @@ double S(double x);
 ptr_func select_func(int a);
 double tab_func(ptr_func, double, double, double);
 void plot_func(ptr_func,double,double);
-void calculate(ptr_func prtf, double, int);
+double calculate(ptr_func prtf, double *x, int n);
 
 int main() {
 	setlocale(LC_ALL, "RUS");
 	int menu_choice;
 	int func_choice;
 	ptr_func selected_func;
-	double x, xn, xk, h;
+	double x1, xn, xk, h;
+
 	do {
 		printf("\t\tМЕНЮ\n");
 		printf("1. Вычислсить значение функции\n");
@@ -35,6 +39,7 @@ int main() {
 			printf("Неизвестный номер!\n");
 			break;
 		}
+		if (menu_choice == 5) break;
 		printf("Выберите функцию\n");
 		printf("1. Y(x)\n");
 		printf("2. V(x)\n");
@@ -51,15 +56,21 @@ int main() {
 		case 1:
 		{
 			printf("Введите x:\n");
-			scanf("%lf", &x);
-			printf("Значение функци равно %lf\n", selected_func(x));
+			scanf("%lf", &x1);
+			if (func_choice == 1 && x1 <= 0) printf("Ошибка, x должен быть положительным\n");
+			else if (func_choice == 3 && x1 == -1) printf("Ошибка x не должен равняться -1\n");
+			else printf("Значение функци равно %lf\n", selected_func(x1));
 			break;
 		}
 		case 2:
 		{
 			printf("Введите xn, xk, h:\n");
 			scanf("%lf%lf%lf", &xn, &xk, &h);
-			printf("%lf\n", tab_func(selected_func, xn, xk, h));
+			if (h <= 0) printf("Шаг должен быть положительным!\n");
+			else {
+				printf("%lf\n", tab_func(selected_func, xn, xk, h));
+				break;
+			}
 			break;
 		}
 		case 3:
@@ -77,11 +88,40 @@ int main() {
 			break;
 		}
 		case 4: {
-			printf("Введите x и шаг:\n");
-			scanf("%lf %lf", &x, &h);
-			printf("Точки в которых данная функция меняет знак:\n");
-			calculate(selected_func, x, h);
-		}
+			//массив для дз
+			double x[n_max];
+
+			//размер этого массива
+			int len_mas;
+
+			printf("Введите рамер массива:\n");
+			scanf("%d", &len_mas);
+			if (len_mas <= 0) {
+				printf("ОШИБКА: количество элементов массива должно быть положительным!\n");
+			}
+			else {
+				printf("Введите значения массива x:\n");
+				for (int i = 0; i < len_mas; i++) {
+					printf("x[%d] = ", i);
+					scanf("%lf", &x1);
+				}
+			}
+			switch (func_choice) {
+			case 1: 
+				if (calculate(Y, x, len_mas) == 0) printf("Функция не меняет знак\n");
+				else printf("Функция меняет знак в точке %lf", calculate(Y, x, len_mas));
+				break;
+			case 2:
+				if (calculate(V, x, len_mas) == 0) printf("Функция не меняет знак\n");
+				else printf("Функция меняет знак в точке %lf", calculate(V, x, len_mas));
+				break;
+			case 3:
+				if (calculate(S, x, len_mas) == 0) printf("Функция не меняет знак\n");
+				else printf("Функция меняет знак в точке %lf", calculate(S, x, len_mas));
+				break;
+			}
+			break;
+		}	
 		}
 	} while (menu_choice != 5);
 	return 0;
@@ -89,6 +129,7 @@ int main() {
 
 double Y(double x) {
 	if (x > 0) return log(fabs(sqrt(x * x * x)));
+	else return -1;
 }
 
 double V(double x) {
@@ -98,12 +139,13 @@ double V(double x) {
 }
 
 double S(double x) {
-	if (x == -1) {
+	if (x != -1) {
 		double a = x - 1;
 		double b = x + 1;
 		double c = a / b;
-		return c + (1 / 3 * pow(c, 3) + (1 / 5 * pow(c, 5) + (1 / 7 * pow(c, 7))));
-	} //при x = -1 происходит деление на ноль
+		return c + (1.0 / 3.0 * pow(c, 3.0) + (1.0 / 5.0 * pow(c, 5.0) + (1.0 / 7.0 * pow(c, 7.0))));
+	}
+	else return -1;//при x = -1 происходит деление на ноль
 
 }
 
@@ -118,8 +160,8 @@ ptr_func select_func(int a) {
 }
 
 double tab_func(ptr_func f, double xn, double xk, double h) {
-	for (double x = xn; x <= xk; x += h) {
-		printf("%lf | %lf\n", x, f(x));
+	for (xn; xn <= xk; xn += h) {
+		printf("%lf | %lf\n", xn, f(xn));
 	}
 }
 
@@ -164,10 +206,15 @@ void plot_func(ptr_func f, double xn, double xk)
 	}
 }
 
+
 //поиска аргумента при котором функция(Y,V,S) меняет знак
-void calculate(ptr_func f, double *x, int n) {
-	for (x; x < 5; x += h) {
-		if (f(x) * f(x - h) < 0.0) printf("%lf\n", x);
-		else printf("");
+double calculate(ptr_func prtf, double* x, int n) {
+	int s = 0;
+	for (int i = 1; i < n - 1; i++) {
+		if (prtf(x[i - 1]) < 0 && prtf(x[i] == 0) && prtf(x[i + 1]) > 0) {
+			s += 1;
+			return x[i];
+		}
 	}
+	if (s == 0) return 0;
 }
